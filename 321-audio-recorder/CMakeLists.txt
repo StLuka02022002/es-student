@@ -13,7 +13,7 @@ add_subdirectory(../libs ${CMAKE_BINARY_DIR}/libs)
 
 add_library(platform STATIC platform/platform.c)
 target_include_directories(platform PUBLIC ${CMAKE_SOURCE_DIR}/platform)
-target_link_libraries(platform PRIVATE pico_stdlib hardware_adc)
+target_link_libraries(platform PRIVATE pico_stdlib hardware_adc hardware_dma hardware_irq)
 
 add_library(logic STATIC
     logic/api/api.c
@@ -22,6 +22,7 @@ add_library(logic STATIC
     logic/led-task/led-task.c
     logic/pi-task/pi-task.c
     logic/telemetry-task/telemetry-task.c
+    logic/block-task/block-task.c
 )
 target_include_directories(logic PUBLIC
     ${CMAKE_SOURCE_DIR}/logic

@@ -18,6 +18,7 @@
 #include "platform/platform.h"
 
 #include "telemetry-task/telemetry-task.h"
+#include "block-task/block-task.h"
 
 static void cmd_info(const command_t *);
 static void cmd_uptime(const command_t *);
@@ -40,6 +41,8 @@ static void cmd_timer_blink_start(const command_t *);
 static void cmd_timer_blink_stop(const command_t *);
 static void cmd_cap_start(const command_t *);
 static void cmd_cap_dump(const command_t *);
+static void cmd_print_dma_cap(const command_t *);
+static void cmd_dma_cap(const command_t *);
 
 static void print_led_state(void);
 static bool parse_u32(const char *text, uint32_t *value);
@@ -65,6 +68,7 @@ const api_command_t api_commands[] = {
     {"timer_blink_stop", "stop timer blink, number of toggles", cmd_timer_blink_stop},
     {"cap_start", "start capture ADC", cmd_cap_start},
     {"cap_dump", "dump capture ADC", cmd_cap_dump},
+    {"dma_cap", "dma capture ADC", cmd_dma_cap},
 };
 
 void api_print_telemetry(const telemetry_record_t *record)
@@ -415,5 +419,51 @@ static void cmd_cap_dump(const command_t *)
             count++;
         }
         printf("\n");
+    }
+}
+
+static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time_us)
+{
+    uint64_t expetcted_us = count * 1000000 / PLATFORM_SAMPLE_RATE_HZ;
+    uint16_t max = 0;
+    uint16_t min = (uint16_t)-1;
+    float mean = 0.0f;
+    for (size_t i = 0; i < count; i++)
+    {
+        if (samples[i] > max)
+        {
+            max = samples[i];
+        }
+        if (samples[i] < min)
+        {
+            min = samples[i];
+        }
+        mean += samples[i];
+    }
+
+    printf("dma_cap: %u samples in %u us, expected %u us, min %u max %u mean %.1f",
+           count, time_us, (unsigned)expetcted_us, min, max, mean);
+}
+
+static void cmd_dma_cap(const command_t *command)
+{
+    uint32_t count;
+
+    if (command->argc != 1 || !parse_u32(command->argv[0], &count))
+    {
+        printf("error: usage dma_cap <N>\n");
+        return;
+    }
+
+    if (telemetry_task_get_state == TELEMETRY_STATE_RUN || platform_adc_busy())
+    {
+        printf("error: adc busy\n");
+        return;
+    }
+
+    if (!block_task_start(count, print_dma_cap))
+    {
+        printf("error: N must be 1..8192\n");
+        return;
     }
 }

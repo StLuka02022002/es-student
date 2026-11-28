@@ -7,6 +7,8 @@
 #define LED_PIN 25
 
 #define PLATFORM_CAPTURE_MAX 2000
+#define PLATFORM_SAMPLE_RATE_HZ 44100
+#define PLATFORM_BLOCK_MAX 8192
 
 typedef struct{
     const uint16_t *samples;
@@ -20,6 +22,7 @@ typedef struct{
 void platform_init(void);
 
 void platform_led_set(bool on);
+
 bool platform_led_read(void);
 
 bool platform_button_read(void);
@@ -41,3 +44,11 @@ bool platform_capture_start(uint32_t count, uint32_t period_us);
 bool platform_capture_done(void);
 
 void platform_capture_get(platform_capture_t *capture);
+
+bool platform_block_done(void);
+
+bool platform_block_start(uint32_t count);
+
+const uint16_t *platform_block_samples(void);
+
+uint32_t platform_block_time_us(void);

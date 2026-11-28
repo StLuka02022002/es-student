@@ -6,6 +6,7 @@
 #include "led-task/led-task.h"
 #include "button-task/button-task.h"
 #include "telemetry-task/telemetry-task.h"
+#include "block-task/block-task.h"
 
 #include "logging/log.h"
 #include "profiling/profiling.h"
@@ -18,7 +19,8 @@ typedef enum stopwatch
 	STOPWATCH_LED,
 	STOPWATCH_BUTTON,
 	STOPWATCH_PI,
-	STOPWATCH_TELEMETRY
+	STOPWATCH_TELEMETRY,
+	STOPWATCH_BLOCK,
 } stopwatch;
 
 int main()
@@ -38,6 +40,7 @@ int main()
 	profiling_stopwatch_init(STOPWATCH_BUTTON, "button");
 	profiling_stopwatch_init(STOPWATCH_PI, "pi");
 	profiling_stopwatch_init(STOPWATCH_TELEMETRY, "telemetry");
+	profiling_stopwatch_init(STOPWATCH_BLOCK, "block");
 
 	LOG_INF("%s %s\n", FIRMWARE_NAME, FIRMWARE_VERSION);
 
@@ -68,6 +71,10 @@ int main()
 		profiling_start(STOPWATCH_TELEMETRY);
 		telemetry_task_handle();
 		profiling_stop(STOPWATCH_TELEMETRY);
+
+		profiling_start(STOPWATCH_BLOCK);
+		block_task_handle();
+		profiling_stop(STOPWATCH_BLOCK);
 
 		profiling_stop(STOPWATCH_LOOP);
 	}

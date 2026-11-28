@@ -6,7 +6,7 @@
 #define PROFILING_ENABLED 1
 #endif
 
-#define COUNT_PROFILING_STOPWATCH 5
+#define COUNT_PROFILING_STOPWATCH 10
 
 typedef struct profiling_result_t
 {

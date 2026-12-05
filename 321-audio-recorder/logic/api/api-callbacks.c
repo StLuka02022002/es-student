@@ -19,6 +19,9 @@
 
 #include "telemetry-task/telemetry-task.h"
 #include "block-task/block-task.h"
+#include "stream-task/stream-task.h"
+
+#define STREAM_BLINK_PERIOD_MS 250
 
 static void cmd_info(const command_t *);
 static void cmd_uptime(const command_t *);
@@ -43,6 +46,8 @@ static void cmd_cap_start(const command_t *);
 static void cmd_cap_dump(const command_t *);
 static void cmd_print_dma_cap(const command_t *);
 static void cmd_dma_cap(const command_t *);
+static void cmd_stream_start(const command_t *);
+static void cmd_stream_stop(const command_t *);
 
 static void print_led_state(void);
 static bool parse_u32(const char *text, uint32_t *value);
@@ -69,11 +74,19 @@ const api_command_t api_commands[] = {
     {"cap_start", "start capture ADC", cmd_cap_start},
     {"cap_dump", "dump capture ADC", cmd_cap_dump},
     {"dma_cap", "dma capture ADC", cmd_dma_cap},
+    {"stream_start", "start strem frame", cmd_stream_start},
+    {"stream_stop", "stop strem frame", cmd_stream_stop},
 };
 
 void api_print_telemetry(const telemetry_record_t *record)
 {
     printf("tm: %llu %.3f %.1f\n", record->time_us, record->voltage_v, record->temp_c);
+}
+
+void api_send_frame(const stream_header_t *header, const uint8_t *data, uint32_t bytes)
+{
+    platform_write(header, sizeof(*header));
+    platform_write(data, bytes);
 }
 
 const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
@@ -465,5 +478,44 @@ static void cmd_dma_cap(const command_t *command)
     {
         printf("error: N must be 1..8192\n");
         return;
+    }
+}
+
+static void cmd_stream_start(const command_t *command)
+{
+    uint32_t bits;
+    if (command->argc == 0)
+    {
+        bits = 16;
+    }
+    else if (command->argc > 1 || !parse_u32(command->argv[0], &bits))
+    {
+        printf("error: usage stream_start [8|16]\n");
+        return;
+    }
+
+    if (telemetry_task_get_state == TELEMETRY_STATE_RUN || platform_adc_busy())
+    {
+        printf("error: adc busy\n");
+        return;
+    }
+
+    if (!stream_task_start(bits))
+    {
+        printf("error: usage stream_start [8|16]\n");
+        return;
+    }
+    led_task_set_period_ms(STREAM_BLINK_PERIOD_MS);
+    led_task_set_state(LED_STATE_BLINK);
+    printf("stream: started, 44100 Hz, %u bits\n", bits);
+}
+static void cmd_stream_stop(const command_t *command)
+{
+    if (stream_task_get_state() == STREAM_STATE_RUN)
+    {
+        stream_task_stop();
+        led_task_set_state(LED_STATE_OFF);
+        printf("stream: stopped, %u frames, %u samples, %u overruns\n",
+               stream_task_get_frames(), stream_task_get_samples(), stream_task_get_overruns());
     }
 }

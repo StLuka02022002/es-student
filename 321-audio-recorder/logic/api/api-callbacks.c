@@ -507,7 +507,7 @@ static void cmd_stream_start(const command_t *command)
     }
     led_task_set_period_ms(STREAM_BLINK_PERIOD_MS);
     led_task_set_state(LED_STATE_BLINK);
-    printf("stream: started, 44100 Hz, %u bits\n", bits);
+    printf("stream: started, 44100 Hz, %u bit\n", bits);
 }
 static void cmd_stream_stop(const command_t *command)
 {

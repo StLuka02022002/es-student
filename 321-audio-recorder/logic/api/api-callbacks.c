@@ -437,7 +437,7 @@ static void cmd_cap_dump(const command_t *)
 
 static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time_us)
 {
-    uint64_t expetcted_us = count * 1000000 / PLATFORM_SAMPLE_RATE_HZ;
+    uint64_t expetcted_us = ((uint64_t)count * 1000000) / PLATFORM_SAMPLE_RATE_HZ;
     uint16_t max = 0;
     uint16_t min = (uint16_t)-1;
     float mean = 0.0f;
@@ -455,7 +455,7 @@ static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time
     }
 
     printf("dma_cap: %u samples in %u us, expected %u us, min %u max %u mean %.1f\n",
-           count, time_us, (unsigned)expetcted_us, min, max, mean);
+           count, time_us, (unsigned)expetcted_us, min, max, mean/count);
 }
 
 static void cmd_dma_cap(const command_t *command)

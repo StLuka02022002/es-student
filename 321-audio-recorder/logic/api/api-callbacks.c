@@ -454,7 +454,7 @@ static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time
         mean += samples[i];
     }
 
-    printf("dma_cap: %u samples in %u us, expected %u us, min %u max %u mean %.1f",
+    printf("dma_cap: %u samples in %u us, expected %u us, min %u max %u mean %.1f\n",
            count, time_us, (unsigned)expetcted_us, min, max, mean);
 }
 

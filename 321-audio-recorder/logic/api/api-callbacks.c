@@ -49,6 +49,9 @@ static void cmd_dma_cap(const command_t *);
 static void cmd_stream_start(const command_t *);
 static void cmd_stream_stop(const command_t *);
 static void cmd_generate_tone(const command_t *);
+static void cmd_hang(const command_t *);
+static void cmd_wdt_enable(const command_t *);
+static void cmd_reset_reason(const command_t *);
 
 static void print_led_state(void);
 static bool parse_u32(const char *text, uint32_t *value);
@@ -78,6 +81,9 @@ const api_command_t api_commands[] = {
     {"stream_start", "start strem frame", cmd_stream_start},
     {"stream_stop", "stop strem frame", cmd_stream_stop},
     {"generate_tone", "generate tone", cmd_generate_tone},
+    {"hang", "hang superloop", cmd_hang},
+    {"wdt_enable", "watchdog enable", cmd_wdt_enable},
+    {"reset_reason", "reset watchdog", cmd_reset_reason},
 };
 
 void api_print_telemetry(const telemetry_record_t *record)
@@ -547,4 +553,45 @@ static void cmd_generate_tone(const command_t *command)
     {
         printf("tone: %u Hz\n", freq_hz);
     }
+}
+
+static void cmd_hang(const command_t *command)
+{
+    printf("hang: superloop stopped\n");
+
+    while (1)
+    {
+    }
+}
+
+static void cmd_wdt_enable(const command_t *command)
+{
+    uint32_t timeout_ms;
+
+    if (command->argc < 1 || !parse_u32(command->argv[0], &timeout_ms))
+    {
+        printf("error: usage wdt_enable <timeout_ms>\n");
+        return;
+    }
+
+    if (!platform_watchdog_enable(timeout_ms))
+    {
+        printf("error: timeout_ms must be 1..8388\n");
+        return;
+    }
+
+    printf("wdt: enabled, timeout %u ms\n", timeout_ms);
+}
+
+static void cmd_reset_reason(const command_t *command)
+{
+    uint32_t restarts;
+
+    if (platform_watchdog_caused_reset(&restarts))
+    {
+        printf("reset: watchdog, restarts %u\n", restarts);
+        return;
+    }
+
+    printf("reset: other, restarts %u\n", restarts);
 }

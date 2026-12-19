@@ -7,6 +7,7 @@
 #include "hardware/irq.h"
 #include "hardware/clocks.h"
 #include "hardware/pwm.h"
+#include "hardware/watchdog.h"
 
 #define ADC_PIN 26
 #define ADC_CHANNEL 0
@@ -22,6 +23,8 @@
 #define TONE_PIN 20
 
 #define TONE_COUNT_HZ 1000000
+
+#define WATCHDOG_MAX_MS 8388
 
 typedef enum
 {
@@ -63,8 +66,25 @@ static void on_block_done(void);
 static void adc_one_short(void);
 static void on_stream_buffer(void);
 
+static bool watchdog_reset;
+static uint32_t watchdog_restarts;
+
 void platform_init(void)
 {
+
+    watchdog_reset = watchdog_enable_caused_reboot();
+    if (watchdog_reset)
+    {
+        watchdog_hw->scratch[0]++;
+    }
+    else
+    {
+        watchdog_hw->scratch[0] = 0;
+    }
+
+    watchdog_restarts = watchdog_hw->scratch[0];
+    stdio_init_all();
+
     gpio_init(LED_PIN);
     gpio_set_dir(LED_PIN, GPIO_OUT);
     platform_led_set(false);
@@ -95,7 +115,7 @@ void platform_init(void)
     gpio_set_dir(TONE_PIN, GPIO_OUT);
     gpio_set_function(TONE_PIN, GPIO_FUNC_PWM);
     uint slice = pwm_gpio_to_slice_num(TONE_PIN);
-    float div = (float) clock_get_hz(clk_sys) / TONE_COUNT_HZ;
+    float div = (float)clock_get_hz(clk_sys) / TONE_COUNT_HZ;
     pwm_set_clkdiv(slice, div);
     pwm_set_wrap(slice, 1000);
     pwm_set_gpio_level(TONE_PIN, 0);
@@ -445,4 +465,26 @@ bool platform_tone_set(uint32_t freq_hz)
         return true;
     }
     return false;
+}
+
+bool platform_watchdog_enable(uint32_t timeout_ms)
+{
+    if (timeout_ms == 0 || timeout_ms > WATCHDOG_MAX_MS)
+    {
+        return false;
+    }
+
+    watchdog_enable(timeout_ms, true);
+    return true;
+}
+
+void platform_watchdog_feed(void)
+{
+    watchdog_update();
+}
+
+bool platform_watchdog_caused_reset(uint32_t *restarts)
+{
+    *restarts = watchdog_restarts;
+    return watchdog_reset;
 }

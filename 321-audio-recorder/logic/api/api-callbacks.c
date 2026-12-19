@@ -48,6 +48,7 @@ static void cmd_print_dma_cap(const command_t *);
 static void cmd_dma_cap(const command_t *);
 static void cmd_stream_start(const command_t *);
 static void cmd_stream_stop(const command_t *);
+static void cmd_generate_tone(const command_t *);
 
 static void print_led_state(void);
 static bool parse_u32(const char *text, uint32_t *value);
@@ -76,6 +77,7 @@ const api_command_t api_commands[] = {
     {"dma_cap", "dma capture ADC", cmd_dma_cap},
     {"stream_start", "start strem frame", cmd_stream_start},
     {"stream_stop", "stop strem frame", cmd_stream_stop},
+    {"generate_tone", "generate tone", cmd_generate_tone},
 };
 
 void api_print_telemetry(const telemetry_record_t *record)
@@ -455,7 +457,7 @@ static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time
     }
 
     printf("dma_cap: %u samples in %u us, expected %u us, min %u max %u mean %.1f\n",
-           count, time_us, (unsigned)expetcted_us, min, max, mean/count);
+           count, time_us, (unsigned)expetcted_us, min, max, mean / count);
 }
 
 static void cmd_dma_cap(const command_t *command)
@@ -509,6 +511,7 @@ static void cmd_stream_start(const command_t *command)
     led_task_set_state(LED_STATE_BLINK);
     printf("stream: started, 44100 Hz, %u bit\n", bits);
 }
+
 static void cmd_stream_stop(const command_t *command)
 {
     if (stream_task_get_state() == STREAM_STATE_RUN)
@@ -517,5 +520,31 @@ static void cmd_stream_stop(const command_t *command)
         led_task_set_state(LED_STATE_OFF);
         printf("stream: stopped, %u frames, %u samples, %u overruns\n",
                stream_task_get_frames(), stream_task_get_samples(), stream_task_get_overruns());
+    }
+}
+
+static void cmd_generate_tone(const command_t *command)
+{
+    uint32_t freq_hz;
+
+    if (command->argc < 1 || !parse_u32(command->argv[0], &freq_hz))
+    {
+        printf("error: usage generate_tone <Hz>\n");
+        return;
+    }
+
+    if (!platform_tone_set(freq_hz))
+    {
+        printf("error: Hz must be 0 or 20..20000\n");
+        return;
+    }
+
+    if (freq_hz == 0)
+    {
+        printf("tone: off\n");
+    }
+    else
+    {
+        printf("tone: %u Hz\n", freq_hz);
     }
 }
